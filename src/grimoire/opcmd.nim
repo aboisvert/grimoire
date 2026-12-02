@@ -1,7 +1,11 @@
 ## op-compatible command handlers (item, account, service-account, vault json).
 
-import std/[os, strutils, json, times, re]
+import std/[os, strutils, json, times]
+import regex
 import grimoire/[cli, store, gpg, items, auth, secretshome]
+
+# ASCII \d, matching the old PCRE pattern (Unicode \d would accept other digits).
+const expiresInRe = re2(r"^[1-9]\d*[smhdw]$", {regexAscii})
 
 proc skipFormatFlag(args: seq[string], i: var int, inline: string, hasInline: bool) =
   if not hasInline:
@@ -324,7 +328,7 @@ proc runServiceAccountCreate(args: seq[string]) =
   if not raw or name.len == 0 or grantStr.len == 0:
     failUsage(
       "usage: grim service-account create NAME --vault GRANT --raw [--expires-in 90d]")
-  if expiresIn.len > 0 and not expiresIn.match(re"^[1-9]\d*[smhdw]$"):
+  if expiresIn.len > 0 and not expiresIn.match(expiresInRe):
     failUsage("invalid --expires-in")
   discard resolveAuth(account)
   if getEnv("OP_SERVICE_ACCOUNT_TOKEN").len > 0:

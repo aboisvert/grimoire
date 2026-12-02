@@ -12,6 +12,7 @@ namedBin      = {"grimoire": "grim"}.toTable
 
 requires "nim >= 2.2.12"
 requires "checksums >= 0.2.0"
+requires "regex >= 0.27.0"
 
 task test, "Run tests":
   exec "nimble build"

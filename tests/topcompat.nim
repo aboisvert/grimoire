@@ -1,4 +1,5 @@
-import std/[unittest, osproc, strutils, os, json, re, strtabs, streams]
+import std/[unittest, osproc, strutils, os, json, strtabs, streams]
+import regex
 import support
 
 proc inheritedEnv(): StringTableRef =
@@ -72,7 +73,7 @@ suite "op compatibility":
     check createText.len > 0
     let receipt = parseJson(createText)
     let itemId = receipt["id"].getStr()
-    check itemId.match(re"^[a-z0-9]{26}$")
+    check itemId.match(re2"^[a-z0-9]{26}$")
     let list = parseJson(runOut(@[
       "item", "list", "--format", "json", "--vault", "Automation"]))
     let listText = $list
