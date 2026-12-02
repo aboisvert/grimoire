@@ -70,11 +70,28 @@ release:
         cd dist
         shasum -a 256 "grim-${v}-darwin-arm64" "grim-${v}-linux-amd64" > SHA256SUMS
     )
+    # Capture before tagging: describe would otherwise see the new tag.
+    prev="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+    changes="$(just changelog)"
     git tag "v${v}"
     git push origin "v${v}"
     notes="$(mktemp)"
     trap 'rm -f "$notes"' EXIT
     {
+        echo "## Changes"
+        echo ""
+        if [[ -n "$changes" ]]; then
+            while IFS= read -r line; do
+                echo "- ${line}"
+            done <<< "$changes"
+        else
+            echo "_No changes since the previous release._"
+        fi
+        if [[ -n "$prev" ]]; then
+            echo ""
+            echo "Full changelog: https://github.com/aboisvert/grimoire/compare/${prev}...v${v}"
+        fi
+        echo ""
         echo "## Binaries"
         echo ""
         echo "- \`grim-${v}-darwin-arm64\` — macOS Apple Silicon"
@@ -95,6 +112,17 @@ release:
     git commit -m "Bump version to ${next}"
     git push origin main
     echo "Development version is now ${next} (commit and push to main)"
+
+# Commit subjects since the previous tag, omitting version-bump commits
+changelog:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if prev="$(git describe --tags --abbrev=0 2>/dev/null)"; then
+        range="${prev}..HEAD"
+    else
+        range="HEAD"
+    fi
+    git log --format='%s' --invert-grep --grep='^Bump version to ' "$range"
 
 # Print semver with patch incremented (e.g. 0.1.0 -> 0.1.1)
 next-patch version:
