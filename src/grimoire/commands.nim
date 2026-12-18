@@ -531,16 +531,12 @@ proc runSecretEdit(args: seq[string]) =
   let vault = resolveVault(vaultFlag)
   discard descriptionSet
   discard description
-  var changeValue = valueFlag or stdinFlag
-  if not changeValue and not stdin.isatty:
-    let piped = readAll(stdin).strip(leading = false)
-    if piped.len > 0:
-      valueArg = piped
-      valueFlag = true
-      changeValue = true
-  if changeValue:
-    let plain = readValueInput(valueFlag, stdinFlag, valueArg, confirm = false)
-    upsertSecret(vault, id, plain)
+  # Use the shared input handler so edit has the exact same value semantics as
+  # create: --value, --stdin, and non-TTY piped stdin are all accepted, empty
+  # values are rejected, and an interactive TTY gets a prompt instead of a
+  # silent no-op.
+  let plain = readValueInput(valueFlag, stdinFlag, valueArg, confirm = false)
+  upsertSecret(vault, id, plain)
 
 proc runSecretDelete(args: seq[string]) =
   var vaultFlag = ""

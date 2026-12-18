@@ -26,6 +26,26 @@ proc runGrimOut(args: openArray[string]): string =
   p.close()
   result = result.strip()
 
+proc runGrimWithInput(args: openArray[string], input: string): string =
+  ## Run grim with `input` piped to its stdin and return stdout.
+  var p = startProcess(
+    grimBin(), args = @args, options = {poUsePath, poStdErrToStdOut})
+  p.inputStream.write(input)
+  p.inputStream.close()
+  var outp = p.outputStream
+  result = ""
+  var line = newStringOfCap(120)
+  while true:
+    if outp.readLine(line):
+      result.add(line)
+      result.add("\n")
+    elif not p.running:
+      break
+  let code = p.waitForExit()
+  p.close()
+  if code != 0:
+    raise newException(ValueError, "grim failed (" & $code & "): grim " & args.join(" "))
+
 suite "integration":
   var gpgHome = ""
   var fpr = ""
@@ -46,6 +66,15 @@ suite "integration":
       "secret", "get", "db", "--vault", "personal", "--reveal"])
     check "s3cret" in revealed
     check runGrimOut(@["read", "grim://personal/db"]) == "s3cret"
+
+  test "secret edit updates value from piped stdin":
+    runGrim(@["vault", "create", "piped", "--gpg-recipient", fpr])
+    runGrim(@[
+      "secret", "create", "db", "--vault", "piped", "--value", "old"])
+    discard runGrimWithInput(
+      @["secret", "edit", "db", "--vault", "piped"], "new-value\n")
+    check "new-value" in runGrimOut(@[
+      "secret", "get", "db", "--vault", "piped", "--reveal"])
 
   test "multiple secrets in one vault get distinct item ids":
     runGrim(@[
