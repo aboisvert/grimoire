@@ -1,5 +1,6 @@
 import std/[unittest, osproc, strutils, os, json, strtabs, streams]
 import regex
+import grimoire/cli
 import support
 
 proc inheritedEnv(): StringTableRef =
@@ -43,7 +44,7 @@ suite "op compatibility":
     (_, fpr) = setupGpgHome()
 
   test "version and account list":
-    check runOut(@["--version"]).strip() == "grim 0.1.0"
+    check runOut(@["--version"]).strip() == "grim " & Version
     let accounts = parseJson(runOut(@["account", "list", "--format", "json"]))
     check accounts.len == 1
 

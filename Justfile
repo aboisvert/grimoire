@@ -62,6 +62,7 @@ release:
     #!/usr/bin/env bash
     set -euo pipefail
     v="$(just version)"
+    just check-version
     just preflight "$v"
     nimble test
     just build-darwin "$v"
@@ -136,7 +137,39 @@ next-patch version:
     fi
     echo "${major}.${minor}.$((patch + 1))"
 
-# Update version strings for the next development cycle
+# Print the version embedded in each source file (one per line, with a label)
+version-sources:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    nimble_v="$(grep -E '^version' grimoire.nimble | head -1 | sed -E 's/.*= *"([^"]+)".*/\1/')"
+    cli_v="$(grep -E 'Version\* = ' src/grimoire/cli.nim | head -1 | sed -E 's/.*Version\* = *"([^"]+)".*/\1/')"
+    usage_v="$(grep -F 'currently `' USAGE.md | head -1 | sed -E 's/.*currently `([^`]+)`.*/\1/')"
+    printf 'grimoire.nimble\t%s\n' "$nimble_v"
+    printf 'src/grimoire/cli.nim\t%s\n' "$cli_v"
+    printf 'USAGE.md\t%s\n' "$usage_v"
+
+# Fail unless every source reports the same version
+check-version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    v="$(just version)"
+    echo "checking version strings against grimoire.nimble: ${v}"
+    bad=0
+    while IFS=$'\t' read -r file got; do
+        if [[ "$got" != "$v" ]]; then
+            echo "version mismatch in ${file}: expected ${v}, found ${got}" >&2
+            bad=1
+        fi
+    done < <(just version-sources)
+    if [[ "$bad" -ne 0 ]]; then
+        echo "version strings are out of sync" >&2
+        exit 1
+    fi
+    echo "all version strings agree on ${v}"
+
+# Update version strings for the next development cycle.
+# Uses temp-file substitution (not `sed -i`) so it works on both GNU/Linux and
+# macOS, whose sed variants disagree on the `-i` syntax.
 bump-version to:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -145,15 +178,29 @@ bump-version to:
     if [[ "$from" == "$to" ]]; then
         exit 0
     fi
-    sed -i '' "s/^version       = \"${from}\"/version       = \"${to}\"/" grimoire.nimble
-    sed -i '' "s/Version\* = \"${from}\"/Version* = \"${to}\"/" src/grimoire/cli.nim
-    sed -i '' "s/grim ${from}/grim ${to}/g" tests/topcompat.nim
-    sed -i '' "s/currently \`${from}\`/currently \`${to}\`/" USAGE.md
+    # Check the current strings agree before changing them, so we never
+    # propagate a stale value into the substitutions.
+    just check-version
+    replace_in_file() {
+        local file="$1" pattern="$2" replacement="$3"
+        local tmp
+        tmp="$(mktemp)"
+        cp "$file" "$tmp"
+        sed "s/${pattern}/${replacement}/g" "$tmp" > "${tmp}.out"
+        mv "${tmp}.out" "$file"
+        rm -f "$tmp"
+    }
+    replace_in_file grimoire.nimble "version       = \"${from}\"" "version       = \"${to}\""
+    replace_in_file src/grimoire/cli.nim "Version\\* = \"${from}\"" "Version* = \"${to}\""
+    replace_in_file USAGE.md "currently \`${from}\`" "currently \`${to}\`"
+    echo "bumped version ${from} -> ${to}"
+    just check-version
 
 preflight version:
     #!/usr/bin/env bash
     set -euo pipefail
     v="{{version}}"
+    just check-version
     command -v nim >/dev/null || { echo "nim not found"; exit 1; }
     command -v docker >/dev/null || { echo "docker not found"; exit 1; }
     command -v gh >/dev/null || { echo "gh not found"; exit 1; }
