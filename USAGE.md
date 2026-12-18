@@ -15,7 +15,7 @@ Throughout this document, `grim` means your built binary (or an installed copy o
 | Command | Description |
 |---------|-------------|
 | `grim --help` / `grim -h` / `grim help` | Print a short command summary and exit successfully. |
-| `grim --version` / `grim -v` / `grim version` | Print `grim` and the version string (currently `0.1.5`). |
+| `grim --version` / `grim -v` / `grim version` | Print `grim` and the version string (currently `0.1.6`). |
 
 If you run `grim` with no arguments, it prints the same summary as `--help` and exits with code **2** (usage error).
 
