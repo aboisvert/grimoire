@@ -1,6 +1,6 @@
 # Package
 
-version       = "0.1.4"
+version       = "0.1.5"
 author        = "Alex Boisvert"
 description   = "Local GPG-backed password manager CLI (grim)"
 license       = "MIT"
