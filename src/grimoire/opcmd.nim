@@ -38,6 +38,7 @@ proc runVaultCreateOp*(args: seq[string]) =
   var account = ""
   var recipientHint = ""
   var secretHint = ""
+  var description = ""
   var i = 0
   while i < args.len:
     let arg = args[i]
@@ -64,6 +65,11 @@ proc runVaultCreateOp*(args: seq[string]) =
           secretHint = inline
         else:
           secretHint = readFlagValue(args, i, "--secret")
+      of "description":
+        if hasInline:
+          description = inline
+        else:
+          description = readFlagValue(args, i, "--description")
       else:
         failUsage("unknown option: " & arg)
     elif name.len == 0:
@@ -73,7 +79,9 @@ proc runVaultCreateOp*(args: seq[string]) =
     inc i
   discard resolveAuth(account)
   if name.len == 0:
-    failUsage("usage: grim vault create NAME --format json [--gpg-recipient key]")
+    failUsage(
+      "usage: grim vault create NAME --format json [--gpg-recipient key] " &
+      "[--secret <id>] [--description <text>] [--account <name>]")
   validateId(name)
   let fp =
     if recipientHint.len > 0:
@@ -87,6 +95,7 @@ proc runVaultCreateOp*(args: seq[string]) =
   createVault(VaultMeta(
     id: name,
     name: name,
+    description: description,
     gpgRecipient: fp,
     secretId: secretHint,
     created: now,

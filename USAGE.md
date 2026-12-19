@@ -143,6 +143,7 @@ grim vault create <id> --gpg-recipient <key-hint>
 grim vault create <NAME> --format json
   [--gpg-recipient <key-hint>]
   [--secret <external-secret-id>]
+  [--description <text>]
   [--account <account>]
 ```
 
@@ -152,6 +153,8 @@ grim vault create <NAME> --format json
 | `--format json` | **Required** to select this code path. Prints `{"id","name"}` on success. |
 | `--gpg-recipient` | Optional. If omitted, uses `GRIM_GPG_RECIPIENT`, `gpg.recipient` in config, or the first secret key in your GPG keyring. |
 | `--secret` | Same as human mode. |
+| `--description` | Free-text description stored in vault metadata. |
+| `--account` | Account hint for service-token auth checks. |
 
 **Explanation:** A vault defines how item fields are encrypted: either directly to the GPG recipient, or with a symmetric passphrase loaded from `SECRETS_HOME`. Create the external `.txt.gpg` file separately (or use `grim vault rotate-secret` to generate one).
 

@@ -41,7 +41,8 @@ Vault:
   grim vault get <id> [--format human|json]
   grim vault create <id> --gpg-recipient <key> [--secret <id>]
         [--description <text>] [--default] [--account <name>]
-  grim vault create <name> --format json [--gpg-recipient <key>] [--account <name>]
+  grim vault create <name> --format json [--gpg-recipient <key>] [--secret <id>]
+        [--description <text>] [--account <name>]
   grim vault edit <id> [--gpg-recipient <key>] [--secret <id>] [--description <text>]
   grim vault delete <id> [--force]
   grim vault use <id>
