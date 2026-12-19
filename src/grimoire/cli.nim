@@ -10,7 +10,7 @@ type
     ofHuman, ofJson
 
 const
-  Version* = "0.1.6"
+  Version* = "0.1.7"
 
   HelpBody* = """Local, GPG-backed secrets manager with a 1Password CLI (op) compatible surface.
 
